@@ -36,28 +36,33 @@
   ],
   packageRules: [
     {
-      description: "Generated workflow; actions are managed in dev/ci.nix",
+      description: "Generated workflows; actions are managed in dev/ci.nix",
       matchManagers: ["github-actions"],
-      matchFileNames: [".github/workflows/ci.yml"],
+      matchFileNames: [
+        ".github/workflows/ci.yml",
+        ".github/workflows/home.yml",
+        ".github/workflows/nixos.yml",
+        ".github/workflows/iso.yml",
+      ],
       enabled: false,
     },
     {
-      description: "Regenerate generated workflow after action updates",
+      description: "Regenerate generated workflows after action updates",
       matchManagers: ["custom.regex"],
       matchFileNames: ["dev/ci.nix"],
       postUpgradeTasks: {
         commands: ["bash dev/ci/generate-workflow.sh"],
-        fileFilters: [".github/workflows/ci.yml"],
+        fileFilters: [".github/workflows/*.yml"],
         executionMode: "update",
       },
     },
     {
-      description: "Regenerate generated workflow after first-ci-kit updates",
+      description: "Regenerate generated workflows after first-ci-kit updates",
       matchManagers: ["nix"],
       matchFileNames: ["dev/flake.lock"],
       postUpgradeTasks: {
         commands: ["bash dev/ci/generate-workflow.sh"],
-        fileFilters: [".github/workflows/ci.yml"],
+        fileFilters: [".github/workflows/*.yml"],
         executionMode: "update",
       },
     },
