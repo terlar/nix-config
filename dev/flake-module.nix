@@ -27,6 +27,10 @@
         };
       };
 
+      # Same generator the git hook runs, callable from Renovate.
+      packages.generate-github-actions =
+        config.pre-commit.settings.hooks.first-ci-kit-gen-github-actions.package;
+
       treefmt.programs = {
         fish_indent.enable = true;
         yamlfmt.enable = true;
