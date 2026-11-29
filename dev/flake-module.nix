@@ -27,6 +27,18 @@
         };
       };
 
+      # Refresh install_sha256 from the official Nix installer checksum.
+      packages.update-nix-installer = pkgs.writeShellApplication {
+        name = "update-nix-installer";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.curl
+          pkgs.gnused
+          pkgs.gawk
+        ];
+        text = builtins.readFile ./update-nix-installer.sh;
+      };
+
       treefmt.programs = {
         fish_indent.enable = true;
         yamlfmt.enable = true;
