@@ -1,0 +1,24 @@
+description: Install Nix and configure the cachix cache
+inputs:
+  authToken:
+    description: Cachix auth token
+    required: true
+  skipPush:
+    default: "false"
+    description: Do not push to the cache
+    required: false
+name: nix-setup
+runs:
+  steps:
+    - name: Install Nix
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
+      with:
+        install_url: https://releases.nixos.org/nix/nix-2.33.0/install
+    - name: Nix cache (cachix)
+      uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866
+      with:
+        authToken: ${{ inputs.authToken }}
+        name: terlar
+        skipPush: ${{ inputs.skipPush }}
+        useDaemon: true
+  using: composite
