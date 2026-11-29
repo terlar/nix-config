@@ -1,3 +1,6 @@
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
 jobs:
   check:
     if: ${{ github.event_name == 'pull_request' }}
@@ -8,6 +11,7 @@ jobs:
       - uses: ./.github/actions/nix-setup
         with:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          nixCache: "false"
       - run: nix flake check
   pre-commit:
     env:
@@ -20,6 +24,7 @@ jobs:
       - uses: ./.github/actions/nix-setup
         with:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          nixCache: "false"
       - run: nix run .#pre-commit-ci
 name: Pull Request
 "on":
