@@ -1,5 +1,6 @@
 jobs:
   check:
+    if: ${{ github.event_name == 'pull_request' }}
     name: Check
     runs-on: ubuntu-latest
     steps:
@@ -11,6 +12,7 @@ jobs:
   pre-commit:
     env:
       GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+    if: ${{ github.event_name == 'pull_request' }}
     name: Pre-commit
     runs-on: ubuntu-latest
     steps:

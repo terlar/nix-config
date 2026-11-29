@@ -18,7 +18,7 @@ let
       inputs = {
         authToken = "\${{ secrets.CACHIX_AUTH_TOKEN }}";
       }
-      // lib.optionalAttrs skipPush { skipPush = "true"; };
+      // lib.optionalAttrs skipPush { inherit skipPush; };
     };
 
   # Every build depends on the flake itself.
@@ -41,26 +41,16 @@ let
     }:
     {
       github-actions = {
-        defaultRunsOn = "ubuntu-latest";
-        checkoutAction = actions.checkout;
-        stepBlocks.mode = "native";
-        settings = {
-          name = workflowName;
-          on = {
-            push = {
-              branches = [ "main" ];
-              inherit paths;
-            };
-            pull_request = {
-              branches = [ "main" ];
-              inherit paths;
-            };
-          };
-        };
+        settings.name = workflowName;
+        pathTriggers.extraPaths = paths;
       };
 
       jobs.${job} = {
         github-actions.name = jobName;
+        branches.default.triggers = {
+          onPush = true;
+          onMergeRequest = true;
+        };
         steps = setupSteps ++ [ (nixSetup { inherit skipPush; }) ];
         inherit commands env;
       };
@@ -68,67 +58,68 @@ let
 in
 {
   first-ci-kit = {
+    pipelineDefaults.github-actions = {
+      defaultRunsOn = "ubuntu-latest";
+      checkoutAction = actions.checkout;
+      stepBlocks.mode = "native";
+    };
+
     stepBlocks.nix-setup = {
       description = "Install Nix and configure the cachix cache";
       inputs = {
         authToken.description = "Cachix auth token";
         skipPush = {
           description = "Do not push to the cache";
-          default = "false";
+          default = false;
         };
       };
-      steps = { inputs }: [
-        {
-          github-actions = {
-            name = "Install Nix";
-            uses = actions.install-nix;
-            "with".install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
-          };
-        }
-        {
-          github-actions = {
-            name = "Nix cache (cachix)";
-            uses = actions.cachix;
-            "with" = {
-              useDaemon = true;
-              name = "terlar";
-              inherit (inputs) authToken skipPush;
+      steps =
+        { inputs }:
+        [
+          {
+            github-actions = {
+              name = "Install Nix";
+              uses = actions.install-nix;
+              "with".install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
             };
-          };
-        }
-      ];
+          }
+          {
+            github-actions = {
+              name = "Nix cache (cachix)";
+              uses = actions.cachix;
+              "with" = {
+                useDaemon = true;
+                name = "terlar";
+                inherit (inputs) authToken skipPush;
+              };
+            };
+          }
+        ];
     };
 
     pipelines = {
       # Pull requests only: lint and flake check.
       "pull-request" = {
-        github-actions = {
-          defaultRunsOn = "ubuntu-latest";
-          checkoutAction = actions.checkout;
-          stepBlocks.mode = "native";
-          settings = {
-            name = "Pull Request";
-            on.pull_request.branches = [ "main" ];
-          };
-        };
+        github-actions.settings.name = "Pull Request";
 
         jobSets.nix = {
-          jobs = [
-            "pre-commit"
-            "check"
-          ];
+          tags = [ "nix" ];
           jobDefaults.steps = [ (nixSetup { }) ];
         };
 
         jobs = {
           pre-commit = {
+            tags = [ "nix" ];
             github-actions.name = "Pre-commit";
             github-actions.env.GITHUB_EVENT_BEFORE = "\${{ github.event.before }}";
+            branches.default.triggers.onMergeRequest = true;
             commands = [ "nix run .#pre-commit-ci" ];
           };
 
           check = {
+            tags = [ "nix" ];
             github-actions.name = "Check";
+            branches.default.triggers.onMergeRequest = true;
             commands = [ "nix flake check" ];
           };
         };

@@ -14,15 +14,15 @@ name: Home configuration
     branches:
       - main
     paths:
-      - flake.nix
-      - flake.lock
       - configurations/home/**
+      - flake.lock
+      - flake.nix
       - modules/home/**
   push:
     branches:
       - main
     paths:
-      - flake.nix
-      - flake.lock
       - configurations/home/**
+      - flake.lock
+      - flake.nix
       - modules/home/**
