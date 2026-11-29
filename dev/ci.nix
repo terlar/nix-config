@@ -77,12 +77,12 @@ in
 {
   first-ci-kit.pipelines = {
     # Pull requests only: lint and flake check.
-    default = {
+    "pull-request" = {
       github-actions = {
         defaultRunsOn = "ubuntu-latest";
         checkoutAction = actions.checkout;
         settings = {
-          name = "CI";
+          name = "Pull Request";
           on.pull_request.branches = [ "main" ];
         };
       };

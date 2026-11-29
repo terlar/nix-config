@@ -39,7 +39,7 @@
       description: "Generated workflows; actions are managed in dev/ci.nix",
       matchManagers: ["github-actions"],
       matchFileNames: [
-        ".github/workflows/ci.yml",
+        ".github/workflows/pull-request.yml",
         ".github/workflows/home.yml",
         ".github/workflows/nixos.yml",
         ".github/workflows/iso.yml",
