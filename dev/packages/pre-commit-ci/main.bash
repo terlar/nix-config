@@ -1,10 +1,15 @@
 main() {
 	local from_ref=""
 
-	# Explicit hook ids: run just those on all files (used by Renovate).
+	# Explicit hook ids: run just those on files changed from HEAD (used by Renovate).
 	if [[ $# -gt 0 ]]; then
-		>&2 echo "Running hooks: $*"
-		prek run -c "$PRE_COMMIT_CONFIG" --all-files "$@"
+		mapfile -t changed < <(git diff --name-only HEAD)
+		if [[ ${#changed[@]} -eq 0 ]]; then
+			>&2 echo "No changed files, skipping hooks: $*"
+			exit 0
+		fi
+		>&2 echo "Running hooks on changed files: $*"
+		prek run -c "$PRE_COMMIT_CONFIG" "$@" --files "${changed[@]}"
 		exit $?
 	fi
 

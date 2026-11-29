@@ -31,9 +31,21 @@ verify_called() {
   verify_called "prek run -c $PRE_COMMIT_CONFIG --all-files"
 }
 
-@test "explicit hooks run only those on all files" {
+@test "explicit hooks run only those on changed files" {
+  git() {
+    [[ $1 == diff ]] && echo "packages/foo/package.nix"
+    return 0
+  }
+  export -f git
+
   GITHUB_ACTIONS=true run main first-ci-kit-gen-github-actions
-  verify_called "prek run -c $PRE_COMMIT_CONFIG --all-files first-ci-kit-gen-github-actions"
+  verify_called "prek run -c $PRE_COMMIT_CONFIG first-ci-kit-gen-github-actions --files packages/foo/package.nix"
+}
+
+@test "explicit hooks skip when nothing changed" {
+  GITHUB_ACTIONS=true run main first-ci-kit-gen-github-actions
+  [ "$status" -eq 0 ]
+  [ ! -e "$mockdir/called" ]
 }
 
 @test "GitHub PR compares to target branch" {
