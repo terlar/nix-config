@@ -8,5 +8,6 @@ module.exports = {
   allowedCommands: [
     "^nix-update --version=(skip|branch) --flake [\\w-]+$",
     "^nix run \\.#pre-commit-ci -- [\\w- ]+$",
+    "^nix run \\.#update-nix-installer$",
   ],
 };

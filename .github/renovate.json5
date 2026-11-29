@@ -33,6 +33,16 @@
       datasourceTemplate: "github-tags",
       depTypeTemplate: "action",
     },
+    {
+      description: "Nix installer pinned in install_url",
+      customType: "regex",
+      managerFilePatterns: ["/^dev\\/ci\\.nix$/", "/^\\.github\\/workflows\\/renovate\\.yml$/"],
+      matchStrings: [
+        'install_url[\\s=:"]+https://releases\\.nixos\\.org/nix/nix-(?<currentValue>[0-9.]+)/install',
+      ],
+      depNameTemplate: "NixOS/nix",
+      datasourceTemplate: "github-releases",
+    },
   ],
   packageRules: [
     {
@@ -49,10 +59,29 @@
     {
       description: "Regenerate generated workflows after action updates",
       matchManagers: ["custom.regex"],
+      matchDepTypes: ["action"],
       matchFileNames: ["dev/ci.nix"],
       postUpgradeTasks: {
         commands: ["nix run .#pre-commit-ci -- first-ci-kit-gen-github-actions"],
         fileFilters: [".github/workflows/*.yml", ".github/actions/*/action.yml"],
+        executionMode: "update",
+      },
+    },
+    {
+      description: "Update Nix installer sha256 from official release checksum",
+      matchManagers: ["custom.regex"],
+      matchDepNames: ["NixOS/nix"],
+      matchFileNames: ["dev/ci.nix", ".github/workflows/renovate.yml"],
+      postUpgradeTasks: {
+        commands: [
+          "nix run .#update-nix-installer",
+          "nix run .#pre-commit-ci -- first-ci-kit-gen-github-actions",
+        ],
+        fileFilters: [
+          "dev/ci.nix",
+          ".github/workflows/renovate.yml",
+          ".github/actions/*/action.yml",
+        ],
         executionMode: "update",
       },
     },

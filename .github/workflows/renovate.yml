@@ -32,6 +32,7 @@ jobs:
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32
         with:
           install_url: https://releases.nixos.org/nix/nix-2.33.0/install
+          install_sha256: 46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed
           github_access_token: ${{ steps.app-token.outputs.token }}
       - name: Run Renovate
         run: nix shell --inputs-from . nixpkgs#renovate nixpkgs#nix-update --command renovate
