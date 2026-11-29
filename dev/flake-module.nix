@@ -13,7 +13,7 @@
   perSystem =
     { config, pkgs, ... }:
     {
-      # Run hooks on CI against the changed range, since flake check cannot.
+      # Run hooks on CI against the changed range, or a chosen subset on all files.
       packages.pre-commit-ci = pkgs.writeShellApplication {
         name = "pre-commit-ci";
         runtimeInputs = [ config.pre-commit.settings.package ];
@@ -26,10 +26,6 @@
           '';
         };
       };
-
-      # Same generator the git hook runs, callable from Renovate.
-      packages.generate-github-actions =
-        config.pre-commit.settings.hooks.first-ci-kit-gen-github-actions.package;
 
       treefmt.programs = {
         fish_indent.enable = true;

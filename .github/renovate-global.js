@@ -7,6 +7,6 @@ module.exports = {
   // Validated after templating, so depName can only be a plain attribute name.
   allowedCommands: [
     "^nix-update --version=(skip|branch) --flake [\\w-]+$",
-    "^nix run \\.#generate-github-actions$",
+    "^nix run \\.#pre-commit-ci -- [\\w- ]+$",
   ],
 };

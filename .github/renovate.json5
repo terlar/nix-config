@@ -51,7 +51,7 @@
       matchManagers: ["custom.regex"],
       matchFileNames: ["dev/ci.nix"],
       postUpgradeTasks: {
-        commands: ["nix run .#generate-github-actions"],
+        commands: ["nix run .#pre-commit-ci -- first-ci-kit-gen-github-actions"],
         fileFilters: [".github/workflows/*.yml", ".github/actions/*/action.yml"],
         executionMode: "update",
       },
@@ -61,7 +61,7 @@
       matchManagers: ["nix"],
       matchFileNames: ["dev/flake.lock"],
       postUpgradeTasks: {
-        commands: ["nix run .#generate-github-actions"],
+        commands: ["nix run .#pre-commit-ci -- first-ci-kit-gen-github-actions"],
         fileFilters: [".github/workflows/*.yml", ".github/actions/*/action.yml"],
         executionMode: "update",
       },

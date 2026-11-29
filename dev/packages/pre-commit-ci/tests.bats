@@ -31,6 +31,11 @@ verify_called() {
   verify_called "prek run -c $PRE_COMMIT_CONFIG --all-files"
 }
 
+@test "explicit hooks run only those on all files" {
+  GITHUB_ACTIONS=true run main first-ci-kit-gen-github-actions
+  verify_called "prek run -c $PRE_COMMIT_CONFIG --all-files first-ci-kit-gen-github-actions"
+}
+
 @test "GitHub PR compares to target branch" {
   GITHUB_ACTIONS=true GITHUB_BASE_REF=main run main
   verify_called "prek run -c $PRE_COMMIT_CONFIG --from-ref origin/main --to-ref HEAD --show-diff-on-failure"

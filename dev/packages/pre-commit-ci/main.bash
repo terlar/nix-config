@@ -1,6 +1,13 @@
 main() {
 	local from_ref=""
 
+	# Explicit hook ids: run just those on all files (used by Renovate).
+	if [[ $# -gt 0 ]]; then
+		>&2 echo "Running hooks: $*"
+		prek run -c "$PRE_COMMIT_CONFIG" --all-files "$@"
+		exit $?
+	fi
+
 	if [[ -n ${GITHUB_ACTIONS:-} ]]; then
 		>&2 echo "Running on GitHub Actions"
 		before_sha="${GITHUB_EVENT_BEFORE:-}"
