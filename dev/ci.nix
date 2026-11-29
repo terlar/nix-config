@@ -8,27 +8,18 @@ let
     free-disk-space = "jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6"; # v2.0.0
   };
 
+  # Composite action inputs cannot read secrets, so the caller passes the token.
   nixSetup =
     {
       skipPush ? false,
     }:
-    [
-      {
-        name = "Install Nix";
-        uses = actions.install-nix;
-        "with".install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
+    {
+      block = "nix-setup";
+      inputs = {
+        authToken = "\${{ secrets.CACHIX_AUTH_TOKEN }}";
       }
-      {
-        name = "Nix cache (cachix)";
-        uses = actions.cachix;
-        "with" = {
-          useDaemon = true;
-          name = "terlar";
-          authToken = "\${{ secrets.CACHIX_AUTH_TOKEN }}";
-        }
-        // lib.optionalAttrs skipPush { skipPush = true; };
-      }
-    ];
+      // lib.optionalAttrs skipPush { skipPush = "true"; };
+    };
 
   # Every build depends on the flake itself.
   flakePaths = [
@@ -52,6 +43,7 @@ let
       github-actions = {
         defaultRunsOn = "ubuntu-latest";
         checkoutAction = actions.checkout;
+        stepBlocks.mode = "native";
         settings = {
           name = workflowName;
           on = {
@@ -69,93 +61,129 @@ let
 
       jobs.${job} = {
         github-actions.name = jobName;
-        github-actions.steps = setupSteps ++ nixSetup { inherit skipPush; };
+        steps = setupSteps ++ [ (nixSetup { inherit skipPush; }) ];
         inherit commands env;
       };
     };
 in
 {
-  first-ci-kit.pipelines = {
-    # Pull requests only: lint and flake check.
-    "pull-request" = {
-      github-actions = {
-        defaultRunsOn = "ubuntu-latest";
-        checkoutAction = actions.checkout;
-        settings = {
-          name = "Pull Request";
-          on.pull_request.branches = [ "main" ];
+  first-ci-kit = {
+    stepBlocks.nix-setup = {
+      description = "Install Nix and configure the cachix cache";
+      inputs = {
+        authToken.description = "Cachix auth token";
+        skipPush = {
+          description = "Do not push to the cache";
+          default = "false";
         };
       };
-
-      jobSets.nix = {
-        jobs = [
-          "pre-commit"
-          "check"
-        ];
-        jobDefaults.github-actions.steps = lib.mkOrder 550 (nixSetup { });
-      };
-
-      jobs = {
-        pre-commit = {
-          github-actions.name = "Pre-commit";
-          github-actions.env.GITHUB_EVENT_BEFORE = "\${{ github.event.before }}";
-          commands = [ "nix run .#pre-commit-ci" ];
-        };
-
-        check = {
-          github-actions.name = "Check";
-          commands = [ "nix flake check" ];
-        };
-      };
-    };
-
-    home = buildPipeline {
-      workflowName = "Home configuration";
-      job = "build-home-configuration";
-      jobName = "Build home configuration";
-      paths = flakePaths ++ [
-        "configurations/home/**"
-        "modules/home/**"
-      ];
-      commands = [
-        "nix build --print-build-logs .#homeConfigurations.terje.activationPackage"
-      ];
-    };
-
-    nixos = buildPipeline {
-      workflowName = "NixOS configuration";
-      job = "build-nixos-configuration";
-      jobName = "Build NixOS configuration";
-      paths = flakePaths ++ [
-        "configurations/nixos/**"
-        "modules/nixos/**"
-        "modules/home/**"
-      ];
-      setupSteps = [
+      steps = { inputs }: [
         {
-          name = "Free disk space";
-          uses = actions.free-disk-space;
+          github-actions = {
+            name = "Install Nix";
+            uses = actions.install-nix;
+            "with".install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
+          };
+        }
+        {
+          github-actions = {
+            name = "Nix cache (cachix)";
+            uses = actions.cachix;
+            "with" = {
+              useDaemon = true;
+              name = "terlar";
+              inherit (inputs) authToken skipPush;
+            };
+          };
         }
       ];
-      commands = [
-        "nix build --print-build-logs .#nixosConfigurations.kong.config.system.build.toplevel"
-      ];
     };
 
-    iso = buildPipeline {
-      workflowName = "ISO";
-      job = "build-iso";
-      jobName = "Build ISO";
-      paths = flakePaths ++ [
-        "configurations/nixos/installer-yubikey/**"
-        "packages/drduh-gpg-conf/**"
-        "packages/drduh-yubikey-guide/**"
-      ];
-      skipPush = true;
-      env.GC_DONT_GC = "1";
-      commands = [
-        "nix build --print-build-logs .#nixosConfigurations.installer-yubikey.config.system.build.isoImage"
-      ];
+    pipelines = {
+      # Pull requests only: lint and flake check.
+      "pull-request" = {
+        github-actions = {
+          defaultRunsOn = "ubuntu-latest";
+          checkoutAction = actions.checkout;
+          stepBlocks.mode = "native";
+          settings = {
+            name = "Pull Request";
+            on.pull_request.branches = [ "main" ];
+          };
+        };
+
+        jobSets.nix = {
+          jobs = [
+            "pre-commit"
+            "check"
+          ];
+          jobDefaults.steps = [ (nixSetup { }) ];
+        };
+
+        jobs = {
+          pre-commit = {
+            github-actions.name = "Pre-commit";
+            github-actions.env.GITHUB_EVENT_BEFORE = "\${{ github.event.before }}";
+            commands = [ "nix run .#pre-commit-ci" ];
+          };
+
+          check = {
+            github-actions.name = "Check";
+            commands = [ "nix flake check" ];
+          };
+        };
+      };
+
+      home = buildPipeline {
+        workflowName = "Home configuration";
+        job = "build-home-configuration";
+        jobName = "Build home configuration";
+        paths = flakePaths ++ [
+          "configurations/home/**"
+          "modules/home/**"
+        ];
+        commands = [
+          "nix build --print-build-logs .#homeConfigurations.terje.activationPackage"
+        ];
+      };
+
+      nixos = buildPipeline {
+        workflowName = "NixOS configuration";
+        job = "build-nixos-configuration";
+        jobName = "Build NixOS configuration";
+        paths = flakePaths ++ [
+          "configurations/nixos/**"
+          "modules/nixos/**"
+          "modules/home/**"
+        ];
+        setupSteps = [
+          {
+            github-actions = {
+              name = "Free disk space";
+              uses = actions.free-disk-space;
+            };
+          }
+        ];
+        commands = [
+          "nix build --print-build-logs .#nixosConfigurations.kong.config.system.build.toplevel"
+        ];
+      };
+
+      iso = buildPipeline {
+        workflowName = "ISO";
+        job = "build-iso";
+        jobName = "Build ISO";
+        paths = flakePaths ++ [
+          "configurations/nixos/installer-yubikey/**"
+          "packages/drduh-gpg-conf/**"
+          "packages/drduh-yubikey-guide/**"
+        ];
+        skipPush = true;
+        env.GC_DONT_GC = "1";
+        commands = [
+          "nix build --print-build-logs .#nixosConfigurations.installer-yubikey.config.system.build.isoImage"
+        ];
+      };
     };
   };
 }

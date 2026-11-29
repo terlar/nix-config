@@ -52,7 +52,7 @@
       matchFileNames: ["dev/ci.nix"],
       postUpgradeTasks: {
         commands: ["bash dev/ci/generate-workflow.sh"],
-        fileFilters: [".github/workflows/*.yml"],
+        fileFilters: [".github/workflows/*.yml", ".github/actions/*/action.yml"],
         executionMode: "update",
       },
     },
@@ -62,7 +62,7 @@
       matchFileNames: ["dev/flake.lock"],
       postUpgradeTasks: {
         commands: ["bash dev/ci/generate-workflow.sh"],
-        fileFilters: [".github/workflows/*.yml"],
+        fileFilters: [".github/workflows/*.yml", ".github/actions/*/action.yml"],
         executionMode: "update",
       },
     },
