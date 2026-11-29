@@ -17,17 +17,17 @@ name: ISO
     branches:
       - main
     paths:
-      - flake.nix
-      - flake.lock
       - configurations/nixos/installer-yubikey/**
+      - flake.lock
+      - flake.nix
       - packages/drduh-gpg-conf/**
       - packages/drduh-yubikey-guide/**
   push:
     branches:
       - main
     paths:
-      - flake.nix
-      - flake.lock
       - configurations/nixos/installer-yubikey/**
+      - flake.lock
+      - flake.nix
       - packages/drduh-gpg-conf/**
       - packages/drduh-yubikey-guide/**

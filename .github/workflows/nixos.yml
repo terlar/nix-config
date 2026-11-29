@@ -16,17 +16,17 @@ name: NixOS configuration
     branches:
       - main
     paths:
-      - flake.nix
-      - flake.lock
       - configurations/nixos/**
-      - modules/nixos/**
+      - flake.lock
+      - flake.nix
       - modules/home/**
+      - modules/nixos/**
   push:
     branches:
       - main
     paths:
-      - flake.nix
-      - flake.lock
       - configurations/nixos/**
-      - modules/nixos/**
+      - flake.lock
+      - flake.nix
       - modules/home/**
+      - modules/nixos/**
