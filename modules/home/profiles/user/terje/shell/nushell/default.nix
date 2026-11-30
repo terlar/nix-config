@@ -65,19 +65,17 @@ in
             week = "date now | format date %V";
             month = "date now | format date '%m (%B)'";
           };
-
-          keybindings = [
-            {
-              name = "undo";
-              modifier = "control";
-              keycode = "char_7";
-              mode = [ "emacs" ];
-              event = [ { edit = "undo"; } ];
-            }
-          ];
         };
 
         extraConfig = ''
+          $env.config.keybindings ++= [{
+            name: undo
+            modifier: control
+            keycode: char_7
+            mode: [emacs]
+            event: [{ edit: undo }]
+          }]
+
           def __complete_find-src_projects [] { ghq list | lines }
           def --env find-src [project: string@__complete_find-src_projects] { cd $'(ghq root)/($project)' }
 
