@@ -18,41 +18,40 @@
       ...
     }:
     let
-      # Packages CI runs via dev/ci-run.sh; each must provide bin/<name>.
-      ciPackages = [
-        "pre-commit-ci"
-        "renovate"
-        "update-nix-installer"
-      ];
+      profiles = import ./profiles.nix;
     in
     {
-      packages = {
-        renovate = pkgs.buildEnv {
-          name = "renovate";
-          paths = [
-            pkgs.renovate
-            pkgs.nix-update
-          ];
-          pathsToLink = [ "/bin" ];
-        };
+      packages =
+        lib.mapAttrs' (
+          name: profile:
+          lib.nameValuePair "profile-${name}" (
+            pkgs.buildEnv {
+              name = "profile-${name}";
+              paths =
+                lib.attrVals (profile.packages or [ ]) config.packages
+                ++ lib.attrVals (profile.nixpkgs or [ ]) pkgs;
+              pathsToLink = [ "/bin" ];
+            }
+          )
+        ) profiles
+        // {
+          pre-commit-ci = pkgs.callPackage ./packages/pre-commit-ci/package.nix {
+            pre-commit = config.pre-commit.settings.package;
+            pre-commit-config = config.pre-commit.settings.configFile;
+          };
 
-        pre-commit-ci = pkgs.callPackage ./packages/pre-commit-ci/package.nix {
-          pre-commit = config.pre-commit.settings.package;
-          pre-commit-config = config.pre-commit.settings.configFile;
+          # Refresh install_sha256 from the official Nix installer checksum.
+          update-nix-installer = pkgs.writeShellApplication {
+            name = "update-nix-installer";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.curl
+              pkgs.gnused
+              pkgs.gawk
+            ];
+            text = builtins.readFile ./update-nix-installer.sh;
+          };
         };
-
-        # Refresh install_sha256 from the official Nix installer checksum.
-        update-nix-installer = pkgs.writeShellApplication {
-          name = "update-nix-installer";
-          runtimeInputs = [
-            pkgs.coreutils
-            pkgs.curl
-            pkgs.gnused
-            pkgs.gawk
-          ];
-          text = builtins.readFile ./update-nix-installer.sh;
-        };
-      };
 
       treefmt.programs = {
         fish_indent = {
@@ -72,20 +71,21 @@
           enable = true;
           files = "^(dev/ci\\.nix|dev/flake\\.lock)$";
         };
-        # Lets CI fetch its tools from the cache without evaluating the flake (dev/ci-run.sh).
-        ci-registry = {
+        # Lets CI fetch profiles without evaluating the flake (dev/scripts/enter-profile.sh).
+        generate-profile-registry = {
           enable = true;
-          name = "ci-registry";
-          description = "Record the store path of each CI package in dev/ci-registry.json.";
+          name = "generate-profile-registry";
+          description = "Record each CI profile's store path in dev/profile-registry.json.";
           pass_filenames = false;
           files = "^(flake\\.(nix|lock)|dev/.*)$";
           entry = lib.getExe (
             pkgs.writeShellApplication {
-              name = "ci-registry";
+              name = "generate-profile-registry";
               text = ''
                 nix eval --json .#packages.x86_64-linux --apply '
-                  ps: builtins.mapAttrs (_: p: p.outPath) { inherit (ps) ${toString ciPackages}; }
-                ' | ${lib.getExe pkgs.jq} . > dev/ci-registry.json
+                  ps: builtins.mapAttrs (_: p: p.outPath)
+                    (removeAttrs ps (builtins.filter (n: builtins.substring 0 8 n != "profile-") (builtins.attrNames ps)))
+                ' | ${lib.getExe pkgs.jq} . > dev/profile-registry.json
               '';
             }
           );

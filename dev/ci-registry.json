@@ -1,5 +1,0 @@
-{
-  "pre-commit-ci": "/nix/store/brz09xazfgp83hxm9v1yi0ja1v3zi21s-pre-commit-ci",
-  "renovate": "/nix/store/d63g2ss0xw9b4cjvzihj04zw0r7l30nf-renovate",
-  "update-nix-installer": "/nix/store/c46b9b4zqbwkdn43w1v408nmm3ixxp5q-update-nix-installer"
-}

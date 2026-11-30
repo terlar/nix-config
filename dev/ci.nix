@@ -24,6 +24,13 @@ let
       // lib.optionalAttrs (!nixCache) { nixCache = false; };
     };
 
+  enterProfile = name: {
+    github-actions = {
+      name = "Enter profile ${name}";
+      run = "dev/scripts/enter-profile.sh ${name}";
+    };
+  };
+
   # Every build depends on the flake itself.
   flakePaths = [
     "flake.nix"
@@ -137,11 +144,14 @@ in
 
         jobs = {
           pre-commit = {
-            tags = [ "nix" ];
+            steps = [
+              (nixSetup { nixCache = false; })
+              (enterProfile "pre-commit")
+            ];
             github-actions.name = "Pre-commit";
             github-actions.env.GITHUB_EVENT_BEFORE = "\${{ github.event.before }}";
             branches.default.triggers.onMergeRequest = true;
-            commands = [ "dev/ci-run.sh pre-commit-ci" ];
+            commands = [ "pre-commit-ci" ];
           };
 
           check = {
@@ -166,19 +176,15 @@ in
         ];
       };
 
-      ci-registry = buildPipeline {
-        workflowName = "CI registry";
-        job = "build-ci-registry";
-        jobName = "Build CI registry packages";
-        paths = [ "dev/ci-registry.json" ];
-        # Push every registry path to the cache so dev/ci-run.sh skips flake evaluation.
-        commands = [
-          "nix build --no-link ${
-            lib.concatMapStringsSep " " (name: ".#${name}") (
-              builtins.attrNames (lib.importJSON ./ci-registry.json)
-            )
-          }"
-        ];
+      profiles = buildPipeline {
+        workflowName = "CI profiles";
+        job = "cache-profiles";
+        jobName = "Cache CI profiles";
+        paths = [ "dev/profile-registry.json" ];
+        # Push every profile to the cache so enter-profile skips flake evaluation.
+        commands = map (name: "dev/scripts/cache-profile.sh ${name}") (
+          builtins.attrNames (import ./profiles.nix)
+        );
       };
 
       home = buildPipeline {

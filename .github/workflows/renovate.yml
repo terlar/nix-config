@@ -44,8 +44,10 @@ jobs:
           path: ~/.cache/nix
           key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'dev/flake.lock') }}
           restore-keys: nix-${{ runner.os }}-
+      - name: Enter profile renovate
+        run: dev/scripts/enter-profile.sh renovate
       - name: Run Renovate
-        run: dev/ci-run.sh renovate
+        run: renovate
         env:
           RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
           RENOVATE_CONFIG_FILE: .github/renovate-global.js

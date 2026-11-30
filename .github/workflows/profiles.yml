@@ -2,24 +2,25 @@ concurrency:
   cancel-in-progress: true
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
 jobs:
-  build-ci-registry:
-    name: Build CI registry packages
+  cache-profiles:
+    name: Cache CI profiles
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/nix-setup
         with:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - run: nix build --no-link .#pre-commit-ci .#renovate .#update-nix-installer
-name: CI registry
+      - run: dev/scripts/cache-profile.sh pre-commit
+      - run: dev/scripts/cache-profile.sh renovate
+name: CI profiles
 "on":
   pull_request:
     branches:
       - main
     paths:
-      - dev/ci-registry.json
+      - dev/profile-registry.json
   push:
     branches:
       - main
     paths:
-      - dev/ci-registry.json
+      - dev/profile-registry.json
