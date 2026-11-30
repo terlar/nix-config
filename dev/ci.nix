@@ -98,6 +98,17 @@ in
               };
             };
           }
+          {
+            github-actions = {
+              name = "Nix cache (cachix)";
+              uses = actions.cachix;
+              "with" = {
+                useDaemon = true;
+                name = "terlar";
+                inherit (inputs) authToken skipPush;
+              };
+            };
+          }
         ]
         ++ lib.optionals (inputs.nixCache == true || inputs.nixCache == "true") [
           {
@@ -108,19 +119,6 @@ in
                 path = "~/.cache/nix";
                 key = "nix-\${{ runner.os }}-\${{ hashFiles('flake.lock', 'dev/flake.lock') }}";
                 restore-keys = "nix-\${{ runner.os }}-";
-              };
-            };
-          }
-        ]
-        ++ [
-          {
-            github-actions = {
-              name = "Nix cache (cachix)";
-              uses = actions.cachix;
-              "with" = {
-                useDaemon = true;
-                name = "terlar";
-                inherit (inputs) authToken skipPush;
               };
             };
           }
@@ -143,7 +141,7 @@ in
             github-actions.name = "Pre-commit";
             github-actions.env.GITHUB_EVENT_BEFORE = "\${{ github.event.before }}";
             branches.default.triggers.onMergeRequest = true;
-            commands = [ "nix run .#pre-commit-ci" ];
+            commands = [ "dev/ci-run.sh pre-commit-ci" ];
           };
 
           check = {
@@ -165,6 +163,21 @@ in
         ];
         commands = [
           "nix flake archive --json . && nix flake archive --json ./dev"
+        ];
+      };
+
+      ci-registry = buildPipeline {
+        workflowName = "CI registry";
+        job = "build-ci-registry";
+        jobName = "Build CI registry packages";
+        paths = [ "dev/ci-registry.json" ];
+        # Push every registry path to the cache so dev/ci-run.sh skips flake evaluation.
+        commands = [
+          "nix build --no-link ${
+            lib.concatMapStringsSep " " (name: ".#${name}") (
+              builtins.attrNames (lib.importJSON ./ci-registry.json)
+            )
+          }"
         ];
       };
 

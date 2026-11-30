@@ -7,7 +7,7 @@ module.exports = {
   // Validated after templating, so depName can only be a plain attribute name.
   allowedCommands: [
     "^nix-update --version=(skip|branch) --flake [\\w-]+$",
-    "^nix run \\.#pre-commit-ci -- [\\w- ]+$",
-    "^nix run \\.#update-nix-installer$",
+    "^dev/ci-run\\.sh pre-commit-ci [\\w- ]+$",
+    "^dev/ci-run\\.sh update-nix-installer$",
   ],
 };

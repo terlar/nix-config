@@ -25,7 +25,7 @@ jobs:
         with:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           nixCache: "false"
-      - run: nix run .#pre-commit-ci
+      - run: dev/ci-run.sh pre-commit-ci
 name: Pull Request
 "on":
   pull_request:

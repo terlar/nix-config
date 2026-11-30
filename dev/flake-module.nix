@@ -11,36 +11,55 @@
   dev.name = "terlar/nix-config";
 
   perSystem =
-    { config, pkgs, ... }:
     {
-      # Run hooks on CI against the changed range, or a chosen subset on all files.
-      packages.pre-commit-ci = pkgs.writeShellApplication {
-        name = "pre-commit-ci";
-        runtimeInputs = [ config.pre-commit.settings.package ];
-        runtimeEnv.PRE_COMMIT_CONFIG = config.pre-commit.settings.configFile;
-        text = builtins.readFile ./packages/pre-commit-ci/main.bash;
-        derivationArgs = {
-          nativeBuildInputs = [ pkgs.bats ];
-          postCheck = ''
-            SUT="$target" bats ${./packages/pre-commit-ci/tests.bats} --tap
-          '';
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      # Packages CI runs via dev/ci-run.sh; each must provide bin/<name>.
+      ciPackages = [
+        "pre-commit-ci"
+        "renovate"
+        "update-nix-installer"
+      ];
+    in
+    {
+      packages = {
+        renovate = pkgs.buildEnv {
+          name = "renovate";
+          paths = [
+            pkgs.renovate
+            pkgs.nix-update
+          ];
+          pathsToLink = [ "/bin" ];
+        };
+
+        pre-commit-ci = pkgs.callPackage ./packages/pre-commit-ci/package.nix {
+          pre-commit = config.pre-commit.settings.package;
+          pre-commit-config = config.pre-commit.settings.configFile;
+        };
+
+        # Refresh install_sha256 from the official Nix installer checksum.
+        update-nix-installer = pkgs.writeShellApplication {
+          name = "update-nix-installer";
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.curl
+            pkgs.gnused
+            pkgs.gawk
+          ];
+          text = builtins.readFile ./update-nix-installer.sh;
         };
       };
 
-      # Refresh install_sha256 from the official Nix installer checksum.
-      packages.update-nix-installer = pkgs.writeShellApplication {
-        name = "update-nix-installer";
-        runtimeInputs = [
-          pkgs.coreutils
-          pkgs.curl
-          pkgs.gnused
-          pkgs.gawk
-        ];
-        text = builtins.readFile ./update-nix-installer.sh;
-      };
-
       treefmt.programs = {
-        fish_indent.enable = true;
+        fish_indent = {
+          enable = true;
+          # Python is only for fish's completion helpers; keeps ~200M out of CI.
+          package = pkgs.fish.override { usePython = false; };
+        };
         yamlfmt.enable = true;
       };
 
@@ -52,6 +71,24 @@
         first-ci-kit-gen-github-actions = {
           enable = true;
           files = "^(dev/ci\\.nix|dev/flake\\.lock)$";
+        };
+        # Lets CI fetch its tools from the cache without evaluating the flake (dev/ci-run.sh).
+        ci-registry = {
+          enable = true;
+          name = "ci-registry";
+          description = "Record the store path of each CI package in dev/ci-registry.json.";
+          pass_filenames = false;
+          files = "^(flake\\.(nix|lock)|dev/.*)$";
+          entry = lib.getExe (
+            pkgs.writeShellApplication {
+              name = "ci-registry";
+              text = ''
+                nix eval --json .#packages.x86_64-linux --apply '
+                  ps: builtins.mapAttrs (_: p: p.outPath) { inherit (ps) ${toString ciPackages}; }
+                ' | ${lib.getExe pkgs.jq} . > dev/ci-registry.json
+              '';
+            }
+          );
         };
       };
 
