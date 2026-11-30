@@ -5,6 +5,7 @@ let
     checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"; # v7
     install-nix = "cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877"; # v32
     cachix = "cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866"; # v17
+    cache = "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"; # v6.1.0
     free-disk-space = "jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6"; # v2.0.0
   };
 
@@ -12,13 +13,15 @@ let
   nixSetup =
     {
       skipPush ? false,
+      nixCache ? true,
     }:
     {
       block = "nix-setup";
       inputs = {
         authToken = "\${{ secrets.CACHIX_AUTH_TOKEN }}";
       }
-      // lib.optionalAttrs skipPush { inherit skipPush; };
+      // lib.optionalAttrs skipPush { inherit skipPush; }
+      // lib.optionalAttrs (!nixCache) { nixCache = false; };
     };
 
   # Every build depends on the flake itself.
@@ -62,6 +65,10 @@ in
       defaultRunsOn = "ubuntu-latest";
       checkoutAction = actions.checkout;
       stepBlocks.mode = "native";
+      settings.concurrency = {
+        group = "\${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}";
+        cancel-in-progress = true;
+      };
     };
 
     stepBlocks.nix-setup = {
@@ -71,6 +78,10 @@ in
         skipPush = {
           description = "Do not push to the cache";
           default = false;
+        };
+        nixCache = {
+          description = "Restore and save ~/.cache/nix";
+          default = true;
         };
       };
       steps =
@@ -83,9 +94,25 @@ in
               "with" = {
                 install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
                 install_sha256 = "46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed";
+                extra_nix_config = "accept-flake-config = true";
               };
             };
           }
+        ]
+        ++ lib.optionals (inputs.nixCache == true || inputs.nixCache == "true") [
+          {
+            github-actions = {
+              name = "Restore Nix cache";
+              uses = actions.cache;
+              "with" = {
+                path = "~/.cache/nix";
+                key = "nix-\${{ runner.os }}-\${{ hashFiles('flake.lock', 'dev/flake.lock') }}";
+                restore-keys = "nix-\${{ runner.os }}-";
+              };
+            };
+          }
+        ]
+        ++ [
           {
             github-actions = {
               name = "Nix cache (cachix)";
@@ -107,7 +134,7 @@ in
 
         jobSets.nix = {
           tags = [ "nix" ];
-          jobDefaults.steps = [ (nixSetup { }) ];
+          jobDefaults.steps = [ (nixSetup { nixCache = false; }) ];
         };
 
         jobs = {
@@ -126,6 +153,19 @@ in
             commands = [ "nix flake check" ];
           };
         };
+      };
+
+      flake-inputs = buildPipeline {
+        workflowName = "Archive flake inputs";
+        job = "archive-flake-inputs";
+        jobName = "Archive flake inputs";
+        paths = [
+          "flake.lock"
+          "dev/flake.lock"
+        ];
+        commands = [
+          "nix flake archive --json . && nix flake archive --json ./dev"
+        ];
       };
 
       home = buildPipeline {
