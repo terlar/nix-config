@@ -34,15 +34,20 @@ jobs:
           install_url: https://releases.nixos.org/nix/nix-2.33.0/install
           install_sha256: 46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed
           github_access_token: ${{ steps.app-token.outputs.token }}
-          extra_nix_config: accept-flake-config = true
+          extra_nix_config: |
+            accept-flake-config = true
+            extra-substituters = https://terlar.cachix.org
+            extra-trusted-public-keys = terlar.cachix.org-1:M8CXTOaJib7CP/jEfpNJAyrgW4qECnOUI02q7cnmh8U=
       - name: Restore Nix cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/nix
           key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'dev/flake.lock') }}
           restore-keys: nix-${{ runner.os }}-
+      - name: Enter profile renovate
+        run: dev/scripts/enter-profile.sh renovate
       - name: Run Renovate
-        run: nix shell --inputs-from . nixpkgs#renovate nixpkgs#nix-update --command renovate
+        run: renovate
         env:
           RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
           RENOVATE_CONFIG_FILE: .github/renovate-global.js

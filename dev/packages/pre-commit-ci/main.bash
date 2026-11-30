@@ -9,7 +9,7 @@ main() {
 			exit 0
 		fi
 		>&2 echo "Running hooks on changed files: $*"
-		prek run -c "$PRE_COMMIT_CONFIG" "$@" --files "${changed[@]}"
+		"$PRE_COMMIT" run -c "$PRE_COMMIT_CONFIG" "$@" --files "${changed[@]}"
 		exit $?
 	fi
 
@@ -19,7 +19,7 @@ main() {
 		target_ref="${GITHUB_BASE_REF:-}"
 	else
 		>&2 echo "Manual trigger, running hooks on all files"
-		prek run -c "$PRE_COMMIT_CONFIG" --all-files
+		"$PRE_COMMIT" run -c "$PRE_COMMIT_CONFIG" --all-files
 		exit $?
 	fi
 
@@ -38,11 +38,11 @@ main() {
 		from_ref="$before_sha"
 	else
 		>&2 echo "No previous commit, running hooks on all files"
-		prek run -c "$PRE_COMMIT_CONFIG" --all-files --show-diff-on-failure
+		"$PRE_COMMIT" run -c "$PRE_COMMIT_CONFIG" --all-files --show-diff-on-failure
 		exit $?
 	fi
 
-	prek run -c "$PRE_COMMIT_CONFIG" --from-ref "$from_ref" --to-ref HEAD --show-diff-on-failure
+	"$PRE_COMMIT" run -c "$PRE_COMMIT_CONFIG" --from-ref "$from_ref" --to-ref HEAD --show-diff-on-failure
 }
 
 if [[ ${BASH_SOURCE[0]} == "${0}" ]]; then

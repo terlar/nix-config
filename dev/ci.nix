@@ -24,6 +24,13 @@ let
       // lib.optionalAttrs (!nixCache) { nixCache = false; };
     };
 
+  enterProfile = name: {
+    github-actions = {
+      name = "Enter profile ${name}";
+      run = "dev/scripts/enter-profile.sh ${name}";
+    };
+  };
+
   # Every build depends on the flake itself.
   flakePaths = [
     "flake.nix"
@@ -98,6 +105,17 @@ in
               };
             };
           }
+          {
+            github-actions = {
+              name = "Nix cache (cachix)";
+              uses = actions.cachix;
+              "with" = {
+                useDaemon = true;
+                name = "terlar";
+                inherit (inputs) authToken skipPush;
+              };
+            };
+          }
         ]
         ++ lib.optionals (inputs.nixCache == true || inputs.nixCache == "true") [
           {
@@ -108,19 +126,6 @@ in
                 path = "~/.cache/nix";
                 key = "nix-\${{ runner.os }}-\${{ hashFiles('flake.lock', 'dev/flake.lock') }}";
                 restore-keys = "nix-\${{ runner.os }}-";
-              };
-            };
-          }
-        ]
-        ++ [
-          {
-            github-actions = {
-              name = "Nix cache (cachix)";
-              uses = actions.cachix;
-              "with" = {
-                useDaemon = true;
-                name = "terlar";
-                inherit (inputs) authToken skipPush;
               };
             };
           }
@@ -139,11 +144,14 @@ in
 
         jobs = {
           pre-commit = {
-            tags = [ "nix" ];
+            steps = [
+              (nixSetup { nixCache = false; })
+              (enterProfile "pre-commit")
+            ];
             github-actions.name = "Pre-commit";
             github-actions.env.GITHUB_EVENT_BEFORE = "\${{ github.event.before }}";
             branches.default.triggers.onMergeRequest = true;
-            commands = [ "nix run .#pre-commit-ci" ];
+            commands = [ "pre-commit-ci" ];
           };
 
           check = {
@@ -166,6 +174,17 @@ in
         commands = [
           "nix flake archive --json . && nix flake archive --json ./dev"
         ];
+      };
+
+      profiles = buildPipeline {
+        workflowName = "CI profiles";
+        job = "cache-profiles";
+        jobName = "Cache CI profiles";
+        paths = [ "dev/profile-registry.json" ];
+        # Push every profile to the cache so enter-profile skips flake evaluation.
+        commands = map (name: "dev/scripts/cache-profile.sh ${name}") (
+          builtins.attrNames (import ./profiles.nix)
+        );
       };
 
       home = buildPipeline {
