@@ -49,7 +49,6 @@
       pre-commit.check.enable = false;
 
       pre-commit.settings.hooks = {
-        actionlint.enable = true;
         conform.enable = true;
         first-ci-kit-gen-github-actions = {
           enable = true;
