@@ -62,8 +62,6 @@
       };
 
       devshells.default = {
-        packages = [ pkgs.nix-update ];
-
         commands = [
           {
             name = "repl";
@@ -71,18 +69,6 @@
               exec nix repl --file "$PRJ_ROOT/dev/repl.nix" "$@"
             '';
             help = "Development REPL";
-          }
-          {
-            name = "nix-update-package";
-            command = ''
-              name="''${1:?usage: nix-update-package <package>}"
-              if grep -q 'datasource=git-refs' "packages/$name/package.nix"; then
-                exec nix-update --version=branch --flake "$name"
-              else
-                exec nix-update --version=skip --flake "$name"
-              fi
-            '';
-            help = "Refresh a package hash after a version bump";
           }
         ];
 
