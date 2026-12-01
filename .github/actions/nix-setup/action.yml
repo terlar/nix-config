@@ -9,7 +9,7 @@ inputs:
     required: false
   nixCache:
     default: "true"
-    description: Restore and save ~/.cache/nix
+    description: Cache Nix fetches and evaluations (~/.cache/nix)
     required: false
   skipPush:
     default: "false"
@@ -33,7 +33,7 @@ runs:
         skipPush: ${{ inputs.skipPush }}
         useDaemon: true
     - if: inputs.nixCache == 'true'
-      name: Restore Nix cache
+      name: Cache Nix fetches and evaluations
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'dev/flake.lock') }}

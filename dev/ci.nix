@@ -114,7 +114,7 @@ in
           default = false;
         };
         nixCache = {
-          description = "Restore and save ~/.cache/nix";
+          description = "Cache Nix fetches and evaluations (~/.cache/nix)";
           default = true;
         };
         githubToken = {
@@ -150,7 +150,7 @@ in
           }
           {
             github-actions = {
-              name = "Restore Nix cache";
+              name = "Cache Nix fetches and evaluations";
               # Native mode passes inputs as expressions, so gate at runtime.
               "if" = "inputs.nixCache == 'true'";
               uses = actions.cache;
