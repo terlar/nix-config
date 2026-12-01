@@ -62,7 +62,7 @@
       matchDepTypes: ["action"],
       matchFileNames: ["dev/ci.nix"],
       postUpgradeTasks: {
-        commands: ["pre-commit-ci first-ci-kit-gen-github-actions generate-profile-registry"],
+        commands: ["pre-commit-ci first-ci-kit-gen-github-actions first-ci-kit-profile-registry"],
         fileFilters: [".github/workflows/*.yml", ".github/actions/*/action.yml", "dev/profile-registry.json"],
         executionMode: "update",
       },
@@ -75,7 +75,7 @@
       postUpgradeTasks: {
         commands: [
           "update-nix-installer",
-          "pre-commit-ci first-ci-kit-gen-github-actions generate-profile-registry",
+          "pre-commit-ci first-ci-kit-gen-github-actions first-ci-kit-profile-registry",
         ],
         fileFilters: [
           "dev/ci.nix",
@@ -91,7 +91,7 @@
       matchManagers: ["nix"],
       matchFileNames: ["dev/flake.lock"],
       postUpgradeTasks: {
-        commands: ["pre-commit-ci first-ci-kit-gen-github-actions generate-profile-registry"],
+        commands: ["pre-commit-ci first-ci-kit-gen-github-actions first-ci-kit-profile-registry"],
         fileFilters: [".github/workflows/*.yml", ".github/actions/*/action.yml", "dev/profile-registry.json"],
         executionMode: "update",
       },
