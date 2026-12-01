@@ -23,11 +23,13 @@ name: CI profiles
     branches:
       - main
     paths:
+      - dev/flake.lock
       - dev/profile-registry.json
       - flake.lock
   push:
     branches:
       - main
     paths:
+      - dev/flake.lock
       - dev/profile-registry.json
       - flake.lock

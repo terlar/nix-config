@@ -83,6 +83,10 @@ in
         enable = true;
         uploadFlakeInputs = true;
         uploadCommand = "cachix push terlar";
+        flakeInputsDirs = [
+          "."
+          "./dev"
+        ];
         pipeline = "profiles";
         jobName = "cache-profiles";
         job = {
@@ -200,6 +204,7 @@ in
         pathTriggers.extraPaths = [
           "dev/profile-registry.json"
           "flake.lock"
+          "dev/flake.lock"
         ];
       };
 
