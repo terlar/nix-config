@@ -10,7 +10,7 @@
     };
 
     first-ci-kit = {
-      url = "github:terlar/first-ci-kit/feat/profiles";
+      url = "github:terlar/first-ci-kit";
       inputs.flake-parts.follows = "dev-flake/flake-parts";
     };
 
