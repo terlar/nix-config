@@ -1,0 +1,21 @@
+description: Upload flake inputs to the cache
+inputs: {}
+name: profile-upload-flake-inputs
+runs:
+  steps:
+    - name: Upload flake inputs
+      run: |
+        PROFILE_REGISTRY=dev/profile-registry.json
+        PROFILE_SYSTEM=x86_64-linux
+        profile_flake_input_paths() {
+        	local -x ARCHIVE
+        	ARCHIVE=$(nix flake archive --json) || return 1
+        	nix eval --raw --impure --expr '
+            let f = i: builtins.concatMap (x: [ x.path ] ++ f (x.inputs or { })) (builtins.attrValues i);
+            in builtins.concatStringsSep "\n" (f (builtins.fromJSON (builtins.getEnv "ARCHIVE")).inputs)
+          '
+        }
+        paths=$(profile_flake_input_paths) || exit 1
+        xargs -r cachix push terlar <<<"$paths"
+      shell: bash
+  using: composite

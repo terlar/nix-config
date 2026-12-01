@@ -81,6 +81,8 @@ in
       # Builds uncached profiles; the cachix action pushes them.
       warmup = {
         enable = true;
+        uploadFlakeInputs = true;
+        uploadCommand = "cachix push terlar";
         pipeline = "profiles";
         jobName = "cache-profiles";
         job = {
@@ -193,22 +195,12 @@ in
         };
       };
 
-      flake-inputs = buildPipeline {
-        workflowName = "Archive flake inputs";
-        job = "archive-flake-inputs";
-        jobName = "Archive flake inputs";
-        paths = [
-          "flake.lock"
-          "dev/flake.lock"
-        ];
-        commands = [
-          "nix flake archive --json . && nix flake archive --json ./dev"
-        ];
-      };
-
       profiles.github-actions = {
         settings.name = "CI profiles";
-        pathTriggers.extraPaths = [ "dev/profile-registry.json" ];
+        pathTriggers.extraPaths = [
+          "dev/profile-registry.json"
+          "flake.lock"
+        ];
       };
 
       renovate = {

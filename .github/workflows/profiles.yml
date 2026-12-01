@@ -16,6 +16,7 @@ jobs:
       - uses: ./.github/actions/profile-cache
         with:
           profile: renovate
+      - uses: ./.github/actions/profile-upload-flake-inputs
 name: CI profiles
 "on":
   pull_request:
@@ -23,8 +24,10 @@ name: CI profiles
       - main
     paths:
       - dev/profile-registry.json
+      - flake.lock
   push:
     branches:
       - main
     paths:
       - dev/profile-registry.json
+      - flake.lock
