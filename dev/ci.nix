@@ -234,31 +234,40 @@ in
             name = "Renovate";
             timeout-minutes = 30;
             env = {
-              RENOVATE_TOKEN = "\${{ steps.app-token.outputs.token }}";
               RENOVATE_CONFIG_FILE = ".github/renovate-global.js";
               LOG_LEVEL = "\${{ vars.RENOVATE_LOG_LEVEL || 'info' }}";
             };
           };
           branches.default.triggers.onPush = true;
-          steps = [
-            {
-              github-actions = {
-                name = "Create GitHub App token";
-                uses = actions.create-github-app-token;
-                id = "app-token";
-                "with" = {
-                  client-id = "\${{ vars.RENOVATE_APP_CLIENT_ID }}";
-                  private-key = "\${{ secrets.RENOVATE_APP_PRIVATE_KEY }}";
+          steps = lib.mkMerge [
+            [
+              {
+                github-actions = {
+                  name = "Create GitHub App token";
+                  uses = actions.create-github-app-token;
+                  id = "app-token";
+                  "with" = {
+                    client-id = "\${{ vars.RENOVATE_APP_CLIENT_ID }}";
+                    private-key = "\${{ secrets.RENOVATE_APP_PRIVATE_KEY }}";
+                  };
                 };
-              };
-            }
-            (nixSetup {
-              skipPush = true;
-              githubToken = "\${{ steps.app-token.outputs.token }}";
-            })
+              }
+              (nixSetup {
+                skipPush = true;
+                githubToken = "\${{ steps.app-token.outputs.token }}";
+              })
+            ]
+            # After profile-enter; step outputs are only usable in step-level env.
+            (lib.mkAfter [
+              {
+                github-actions = {
+                  run = "renovate";
+                  env.RENOVATE_TOKEN = "\${{ steps.app-token.outputs.token }}";
+                };
+              }
+            ])
           ];
           profile = "renovate";
-          commands = [ "renovate" ];
         };
       };
 

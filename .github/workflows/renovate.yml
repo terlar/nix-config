@@ -6,7 +6,6 @@ jobs:
     env:
       LOG_LEVEL: ${{ vars.RENOVATE_LOG_LEVEL || 'info' }}
       RENOVATE_CONFIG_FILE: .github/renovate-global.js
-      RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
     name: Renovate
     runs-on: ubuntu-latest
     steps:
@@ -25,7 +24,9 @@ jobs:
       - uses: ./.github/actions/profile-enter
         with:
           profile: renovate
-      - run: renovate
+      - env:
+          RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: renovate
     timeout-minutes: 30
 name: Renovate
 "on":
