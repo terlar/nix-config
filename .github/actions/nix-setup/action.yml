@@ -3,9 +3,13 @@ inputs:
   authToken:
     description: Cachix auth token
     required: true
+  githubToken:
+    default: ""
+    description: GitHub token for Nix fetches
+    required: false
   nixCache:
     default: "true"
-    description: Restore and save ~/.cache/nix
+    description: Cache Nix fetches and evaluations (~/.cache/nix)
     required: false
   skipPush:
     default: "false"
@@ -18,6 +22,7 @@ runs:
       uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
       with:
         extra_nix_config: accept-flake-config = true
+        github_access_token: ${{ inputs.githubToken }}
         install_sha256: 46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed
         install_url: https://releases.nixos.org/nix/nix-2.33.0/install
     - name: Nix cache (cachix)
@@ -27,4 +32,11 @@ runs:
         name: terlar
         skipPush: ${{ inputs.skipPush }}
         useDaemon: true
+    - if: inputs.nixCache == 'true'
+      name: Cache Nix fetches and evaluations
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'dev/flake.lock') }}
+        path: ~/.cache/nix
+        restore-keys: nix-${{ runner.os }}-
   using: composite

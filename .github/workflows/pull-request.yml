@@ -25,8 +25,9 @@ jobs:
         with:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           nixCache: "false"
-      - name: Enter profile pre-commit
-        run: dev/scripts/enter-profile.sh pre-commit
+      - uses: ./.github/actions/profile-enter
+        with:
+          profile: pre-commit
       - run: pre-commit-ci
 name: Pull Request
 "on":

@@ -1,54 +1,43 @@
+concurrency:
+  cancel-in-progress: false
+  group: renovate
+jobs:
+  renovate:
+    env:
+      LOG_LEVEL: ${{ vars.RENOVATE_LOG_LEVEL || 'info' }}
+      RENOVATE_CONFIG_FILE: .github/renovate-global.js
+    name: Renovate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - id: app-token
+        name: Create GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+      - uses: ./.github/actions/nix-setup
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          githubToken: ${{ steps.app-token.outputs.token }}
+          skipPush: "true"
+      - uses: ./.github/actions/profile-enter
+        with:
+          profile: renovate
+      - env:
+          RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: renovate
+    timeout-minutes: 30
 name: Renovate
-on:
-  schedule:
-    - cron: "0 5 * * *"
+"on":
   push:
     branches:
       - main
     paths:
-      - .github/renovate.json5
       - .github/renovate-global.js
+      - .github/renovate.json5
+  schedule:
+    - cron: 0 5 * * *
   workflow_dispatch: {}
-concurrency:
-  group: renovate
-  cancel-in-progress: false
 permissions:
   contents: read
-jobs:
-  renovate:
-    name: Renovate
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Create GitHub App token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
-        id: app-token
-        with:
-          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Install Nix
-        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32
-        with:
-          install_url: https://releases.nixos.org/nix/nix-2.33.0/install
-          install_sha256: 46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed
-          github_access_token: ${{ steps.app-token.outputs.token }}
-          extra_nix_config: |
-            accept-flake-config = true
-            extra-substituters = https://terlar.cachix.org
-            extra-trusted-public-keys = terlar.cachix.org-1:M8CXTOaJib7CP/jEfpNJAyrgW4qECnOUI02q7cnmh8U=
-      - name: Restore Nix cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/nix
-          key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'dev/flake.lock') }}
-          restore-keys: nix-${{ runner.os }}-
-      - name: Enter profile renovate
-        run: dev/scripts/enter-profile.sh renovate
-      - name: Run Renovate
-        run: renovate
-        env:
-          RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
-          RENOVATE_CONFIG_FILE: .github/renovate-global.js
-          LOG_LEVEL: ${{ vars.RENOVATE_LOG_LEVEL || 'info' }}

@@ -1,0 +1,34 @@
+description: Put a CI profile's tools on PATH
+inputs:
+  profile:
+    description: Profile name
+    required: true
+name: profile-enter
+runs:
+  steps:
+    - run: |-
+        PROFILE_REGISTRY=dev/profile-registry.json
+        PROFILE_SYSTEM=x86_64-linux
+        profile_path() {
+        	[[ -f $PROFILE_REGISTRY ]] || return 0
+        	[[ $(nix eval --raw --impure --expr builtins.currentSystem) == "$PROFILE_SYSTEM" ]] || return 0
+        	# shellcheck disable=SC2016 # ${...} is Nix interpolation
+        	REGISTRY="$PWD/$PROFILE_REGISTRY" PROFILE="profile-$1" nix eval --raw --impure --expr \
+        		'(builtins.fromJSON (builtins.readFile (builtins.getEnv "REGISTRY"))).${builtins.getEnv "PROFILE"} or ""'
+        }
+        profile_enter() {
+        	local name=$1 path
+        	path=$(profile_path "$name") || path=""
+        	if [[ -z $path ]] || ! nix-store --no-gc-warning --realise "$path" >/dev/null 2>&1; then
+        		echo "profile-$name not found in nix cache, evaluating flake" >&2
+        		path=$(nix build --no-link --print-out-paths ".#profile-$name") || return 1
+        	fi
+        	if [[ -n ${GITHUB_PATH:-} ]]; then
+        		echo "$path/bin" >>"$GITHUB_PATH"
+        	else
+        		export PATH="$path/bin:$PATH"
+        	fi
+        }
+        profile_enter '${{ inputs.profile }}'
+      shell: bash
+  using: composite

@@ -1,0 +1,32 @@
+description: Build a CI profile unless it is already cached
+inputs:
+  profile:
+    description: Profile name
+    required: true
+name: profile-cache
+runs:
+  steps:
+    - name: Cache profile-${{ inputs.profile }}
+      run: |
+        PROFILE_REGISTRY=dev/profile-registry.json
+        PROFILE_SYSTEM=x86_64-linux
+        profile_path() {
+        	[[ -f $PROFILE_REGISTRY ]] || return 0
+        	[[ $(nix eval --raw --impure --expr builtins.currentSystem) == "$PROFILE_SYSTEM" ]] || return 0
+        	# shellcheck disable=SC2016 # ${...} is Nix interpolation
+        	REGISTRY="$PWD/$PROFILE_REGISTRY" PROFILE="profile-$1" nix eval --raw --impure --expr \
+        		'(builtins.fromJSON (builtins.readFile (builtins.getEnv "REGISTRY"))).${builtins.getEnv "PROFILE"} or ""'
+        }
+        profile_cache() {
+        	local name=$1 path
+        	path=$(profile_path "$name") || path=""
+        	if [[ -n $path ]] && profile_is_cached "$path"; then
+        		echo "profile-$name: $path already in cache, skipping"
+        		return 0
+        	fi
+        	nix build --no-link ".#profile-$name"
+        }
+        profile_is_cached() { nix path-info --option narinfo-cache-negative-ttl 0 --store https://terlar.cachix.org "$1" >/dev/null 2>&1; }
+        profile_cache '${{ inputs.profile }}'
+      shell: bash
+  using: composite
