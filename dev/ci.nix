@@ -214,12 +214,12 @@ in
 
         jobSets.nix = {
           tags = [ "nix" ];
-          jobDefaults.steps = [ (nixSetup { nixCache = false; }) ];
+          jobDefaults.steps = [ (nixSetup { }) ];
         };
 
         jobs = {
           pre-commit = {
-            steps = [ (nixSetup { nixCache = false; }) ];
+            steps = [ (nixSetup { }) ];
             profile = "pre-commit";
             github-actions.name = "Pre-commit";
             github-actions.env.GITHUB_EVENT_BEFORE = "\${{ github.event.before }}";
