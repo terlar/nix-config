@@ -10,7 +10,10 @@ jobs:
       - uses: ./.github/actions/nix-setup
         with:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - run: nix build --print-build-logs .#homeConfigurations.terje.activationPackage
+      - uses: ./.github/actions/nix-build
+        with:
+          installable: .#homeConfigurations.terje.activationPackage
+          store: https://terlar.cachix.org
 name: Home configuration
 "on":
   pull_request:

@@ -39,7 +39,7 @@ let
       job,
       jobName,
       paths,
-      commands,
+      installable,
       skipPush ? false,
       env ? { },
       setupSteps ? [ ],
@@ -56,8 +56,17 @@ let
           onPush = true;
           onMergeRequest = true;
         };
-        steps = setupSteps ++ [ (nixSetup { inherit skipPush; }) ];
-        inherit commands env;
+        steps = setupSteps ++ [
+          (nixSetup { inherit skipPush; })
+          {
+            block = "nix-build";
+            inputs = {
+              inherit installable;
+              store = "https://terlar.cachix.org";
+            };
+          }
+        ];
+        inherit env;
       };
     };
 in
@@ -175,6 +184,29 @@ in
         ];
     };
 
+    stepBlocks.nix-build = {
+      description = "Build a Nix installable unless already cached";
+      inputs = {
+        installable.description = "Flake installable to build";
+        store.description = "Store to check for cached output";
+      };
+      steps =
+        { inputs }:
+        [
+          {
+            name = "Build ${inputs.installable}";
+            run = ''
+              out=$(nix eval --raw ${inputs.installable})
+              if nix path-info --option narinfo-cache-negative-ttl 0 --store ${inputs.store} "$out" >/dev/null 2>&1; then
+                echo "cached: $out"
+                exit 0
+              fi
+              nix build --print-build-logs ${inputs.installable}
+            '';
+          }
+        ];
+    };
+
     pipelines = {
       # Pull requests only: lint and flake check.
       "pull-request" = {
@@ -284,9 +316,7 @@ in
           "configurations/home/**"
           "modules/home/**"
         ];
-        commands = [
-          "nix build --print-build-logs .#homeConfigurations.terje.activationPackage"
-        ];
+        installable = ".#homeConfigurations.terje.activationPackage";
       };
 
       nixos = buildPipeline {
@@ -298,9 +328,7 @@ in
           "modules/nixos/**"
           "modules/home/**"
         ];
-        commands = [
-          "nix build --print-build-logs .#nixosConfigurations.kong.config.system.build.toplevel"
-        ];
+        installable = ".#nixosConfigurations.kong.config.system.build.toplevel";
       };
 
       iso = buildPipeline {
@@ -314,9 +342,7 @@ in
         ];
         skipPush = true;
         env.GC_DONT_GC = "1";
-        commands = [
-          "nix build --print-build-logs .#nixosConfigurations.installer-yubikey.config.system.build.isoImage"
-        ];
+        installable = ".#nixosConfigurations.installer-yubikey.config.system.build.isoImage";
       };
     };
   };
