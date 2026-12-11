@@ -34,6 +34,7 @@ in
         nix-coding = ./skills/nix-coding;
         jira-cli-operations = ./skills/jira-cli-operations;
         diagram-design = "${pkgs.diagram-design}/diagram-design";
+        d2 = "${pkgs.d2-skill}/d2";
       }
       // skillsFrom pkgs.superpowers "superpowers-" (
         lib.genAttrs [
