@@ -76,6 +76,7 @@ in
 
         plugins = [
           "${pkgs.ponytail}/.opencode/plugins"
+          "${pkgs.opencode-copilot-fusion}/dist/index.js"
         ];
 
         reference = {
