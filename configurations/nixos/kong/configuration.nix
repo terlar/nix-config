@@ -95,14 +95,6 @@ in
       };
       keyboards.enable = true;
     };
-
-    services.ollama = {
-      enable = true;
-      package = pkgs.ollama-cuda;
-      environmentVariables = {
-        OLLAMA_FLASH_ATTENTION = "1";
-      };
-    };
   };
 
   # Hi-DPI

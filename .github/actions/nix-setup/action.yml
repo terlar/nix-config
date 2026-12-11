@@ -21,7 +21,12 @@ runs:
     - name: Install Nix
       uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
       with:
-        extra_nix_config: accept-flake-config = true
+        extra_nix_config: |
+          accept-flake-config = true
+          max-jobs = auto
+          http-connections = 128
+          max-substitution-jobs = 64
+          download-buffer-size = 524288000
         github_access_token: ${{ inputs.githubToken }}
         install_sha256: 46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed
         install_url: https://releases.nixos.org/nix/nix-2.33.0/install

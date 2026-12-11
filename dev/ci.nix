@@ -7,7 +7,6 @@ let
     cachix = "cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866"; # v17
     cache = "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"; # v6.1.0
     create-github-app-token = "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"; # v3
-    free-disk-space = "jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6"; # v2.0.0
   };
 
   # Composite action inputs cannot read secrets, so the caller passes the token.
@@ -139,7 +138,13 @@ in
                 install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
                 install_sha256 = "46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed";
                 github_access_token = inputs.githubToken;
-                extra_nix_config = "accept-flake-config = true";
+                extra_nix_config = ''
+                  accept-flake-config = true
+                  max-jobs = auto
+                  http-connections = 128
+                  max-substitution-jobs = 64
+                  download-buffer-size = 524288000
+                '';
               };
             };
           }
@@ -292,14 +297,6 @@ in
           "configurations/nixos/**"
           "modules/nixos/**"
           "modules/home/**"
-        ];
-        setupSteps = [
-          {
-            github-actions = {
-              name = "Free disk space";
-              uses = actions.free-disk-space;
-            };
-          }
         ];
         commands = [
           "nix build --print-build-logs .#nixosConfigurations.kong.config.system.build.toplevel"
