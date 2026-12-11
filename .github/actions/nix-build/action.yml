@@ -1,0 +1,21 @@
+description: Build a Nix installable unless already cached
+inputs:
+  installable:
+    description: Flake installable to build
+    required: true
+  store:
+    description: Store to check for cached output
+    required: true
+name: nix-build
+runs:
+  steps:
+    - name: Build ${{ inputs.installable }}
+      run: |
+        out=$(nix eval --raw ${{ inputs.installable }})
+        if nix path-info --option narinfo-cache-negative-ttl 0 --store ${{ inputs.store }} "$out" >/dev/null 2>&1; then
+          echo "cached: $out"
+          exit 0
+        fi
+        nix build --print-build-logs ${{ inputs.installable }}
+      shell: bash
+  using: composite

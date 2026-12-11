@@ -13,7 +13,10 @@ jobs:
         with:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           skipPush: "true"
-      - run: nix build --print-build-logs .#nixosConfigurations.installer-yubikey.config.system.build.isoImage
+      - uses: ./.github/actions/nix-build
+        with:
+          installable: .#nixosConfigurations.installer-yubikey.config.system.build.isoImage
+          store: https://terlar.cachix.org
 name: ISO
 "on":
   pull_request:
