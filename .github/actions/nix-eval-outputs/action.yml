@@ -1,0 +1,60 @@
+description: Eval selected flake outputs without building
+inputs:
+  skipPackages:
+    default: ""
+    description: Space-separated package names to skip
+    required: false
+name: nix-eval-outputs
+runs:
+  steps:
+    - name: Eval flake outputs
+      run: |
+        system=$(nix eval --impure --raw --expr builtins.currentSystem)
+        skip_packages="${{ inputs.skipPackages }}"
+
+        skip_package() {
+          local name=$1 p
+          for p in $skip_packages; do
+            [ "$p" = "$name" ] && return 0
+          done
+          return 1
+        }
+
+        eval_optional() {
+          local attr=$1 out err
+          err=$(mktemp)
+          if out=$(nix eval --raw ".#${attr}.drvPath" 2>"$err"); then
+            echo "eval: $attr -> $out"
+            rm -f "$err"
+          else
+            if grep -q "does not provide attribute\|attribute .* missing" "$err"; then
+              rm -f "$err"
+              return 0
+            fi
+            echo "eval failed: $attr" >&2
+            cat "$err" >&2
+            rm -f "$err"
+            return 1
+          fi
+        }
+
+        eval_required() {
+          local attr=$1 out
+          out=$(nix eval --raw ".#${attr}.drvPath")
+          echo "eval: $attr -> $out"
+        }
+
+        eval_optional "formatter.$system"
+        eval_optional "devShells.$system.default"
+
+        names=$(nix eval --raw ".#packages.$system" --apply 'ps: builtins.concatStringsSep "\n" (builtins.attrNames ps)')
+        while IFS= read -r name; do
+          [ -n "$name" ] || continue
+          if skip_package "$name"; then
+            echo "skip: packages.$system.$name"
+            continue
+          fi
+          eval_required "packages.$system.$name"
+        done <<< "$names"
+      shell: bash
+  using: composite

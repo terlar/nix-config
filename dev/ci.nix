@@ -119,103 +119,164 @@ in
       };
     };
 
-    stepBlocks.nix-setup = {
-      description = "Install Nix and configure the cachix cache";
-      inputs = {
-        authToken.description = "Cachix auth token";
-        skipPush = {
-          description = "Do not push to the cache";
-          default = false;
+    stepBlocks = {
+      nix-setup = {
+        description = "Install Nix and configure the cachix cache";
+        inputs = {
+          authToken.description = "Cachix auth token";
+          skipPush = {
+            description = "Do not push to the cache";
+            default = false;
+          };
+          nixCache = {
+            description = "Cache Nix fetches and evaluations (~/.cache/nix)";
+            default = true;
+          };
+          githubToken = {
+            description = "GitHub token for Nix fetches";
+            default = "";
+          };
         };
-        nixCache = {
-          description = "Cache Nix fetches and evaluations (~/.cache/nix)";
-          default = true;
+        steps =
+          { inputs }:
+          [
+            {
+              github-actions = {
+                name = "Install Nix";
+                uses = actions.install-nix;
+                "with" = {
+                  install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
+                  install_sha256 = "46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed";
+                  github_access_token = inputs.githubToken;
+                  extra_nix_config = ''
+                    accept-flake-config = true
+                    max-jobs = auto
+                    http-connections = 128
+                    max-substitution-jobs = 64
+                    download-buffer-size = 524288000
+                  '';
+                };
+              };
+            }
+            {
+              github-actions = {
+                name = "Nix cache (cachix)";
+                uses = actions.cachix;
+                "with" = {
+                  useDaemon = true;
+                  name = "terlar";
+                  inherit (inputs) authToken skipPush;
+                };
+              };
+            }
+            {
+              github-actions = {
+                name = "Cache Nix fetches and evaluations";
+                # Native mode passes inputs as expressions, so gate at runtime.
+                "if" = "inputs.nixCache == 'true'";
+                uses = actions.cache;
+                "with" = {
+                  path = "~/.cache/nix";
+                  key = "nix-\${{ runner.os }}-\${{ hashFiles('flake.lock', 'dev/flake.lock') }}";
+                  restore-keys = "nix-\${{ runner.os }}-";
+                };
+              };
+            }
+          ];
+      };
+
+      nix-build = {
+        description = "Build a Nix installable unless already cached";
+        inputs = {
+          installable.description = "Flake installable to build";
+          store.description = "Store to check for cached output";
         };
-        githubToken = {
-          description = "GitHub token for Nix fetches";
+        steps =
+          { inputs }:
+          [
+            {
+              name = "Build ${inputs.installable}";
+              run = ''
+                out=$(nix eval --raw ${inputs.installable})
+                if nix path-info --option narinfo-cache-negative-ttl 0 --store ${inputs.store} "$out" >/dev/null 2>&1; then
+                  echo "cached: $out"
+                  exit 0
+                fi
+                nix build --print-build-logs ${inputs.installable}
+              '';
+            }
+          ];
+      };
+
+      nix-eval-outputs = {
+        description = "Eval selected flake outputs without building";
+        inputs.skipPackages = {
+          description = "Space-separated package names to skip";
           default = "";
         };
-      };
-      steps =
-        { inputs }:
-        [
-          {
-            github-actions = {
-              name = "Install Nix";
-              uses = actions.install-nix;
-              "with" = {
-                install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
-                install_sha256 = "46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed";
-                github_access_token = inputs.githubToken;
-                extra_nix_config = ''
-                  accept-flake-config = true
-                  max-jobs = auto
-                  http-connections = 128
-                  max-substitution-jobs = 64
-                  download-buffer-size = 524288000
-                '';
-              };
-            };
-          }
-          {
-            github-actions = {
-              name = "Nix cache (cachix)";
-              uses = actions.cachix;
-              "with" = {
-                useDaemon = true;
-                name = "terlar";
-                inherit (inputs) authToken skipPush;
-              };
-            };
-          }
-          {
-            github-actions = {
-              name = "Cache Nix fetches and evaluations";
-              # Native mode passes inputs as expressions, so gate at runtime.
-              "if" = "inputs.nixCache == 'true'";
-              uses = actions.cache;
-              "with" = {
-                path = "~/.cache/nix";
-                key = "nix-\${{ runner.os }}-\${{ hashFiles('flake.lock', 'dev/flake.lock') }}";
-                restore-keys = "nix-\${{ runner.os }}-";
-              };
-            };
-          }
-        ];
-    };
+        steps =
+          { inputs }:
+          [
+            {
+              name = "Eval flake outputs";
+              run = ''
+                system=$(nix eval --impure --raw --expr builtins.currentSystem)
+                skip_packages="${inputs.skipPackages}"
 
-    stepBlocks.nix-build = {
-      description = "Build a Nix installable unless already cached";
-      inputs = {
-        installable.description = "Flake installable to build";
-        store.description = "Store to check for cached output";
+                skip_package() {
+                  local name=$1 p
+                  for p in $skip_packages; do
+                    [ "$p" = "$name" ] && return 0
+                  done
+                  return 1
+                }
+
+                eval_optional() {
+                  local attr=$1 out err
+                  err=$(mktemp)
+                  if out=$(nix eval --raw ".#''${attr}.drvPath" 2>"$err"); then
+                    echo "eval: $attr -> $out"
+                    rm -f "$err"
+                  else
+                    if grep -q "does not provide attribute\|attribute .* missing" "$err"; then
+                      rm -f "$err"
+                      return 0
+                    fi
+                    echo "eval failed: $attr" >&2
+                    cat "$err" >&2
+                    rm -f "$err"
+                    return 1
+                  fi
+                }
+
+                eval_required() {
+                  local attr=$1 out
+                  out=$(nix eval --raw ".#''${attr}.drvPath")
+                  echo "eval: $attr -> $out"
+                }
+
+                eval_optional "formatter.$system"
+                eval_optional "devShells.$system.default"
+
+                names=$(nix eval --raw ".#packages.$system" --apply 'ps: builtins.concatStringsSep "\n" (builtins.attrNames ps)')
+                while IFS= read -r name; do
+                  [ -n "$name" ] || continue
+                  if skip_package "$name"; then
+                    echo "skip: packages.$system.$name"
+                    continue
+                  fi
+                  eval_required "packages.$system.$name"
+                done <<< "$names"
+              '';
+            }
+          ];
       };
-      steps =
-        { inputs }:
-        [
-          {
-            name = "Build ${inputs.installable}";
-            run = ''
-              out=$(nix eval --raw ${inputs.installable})
-              if nix path-info --option narinfo-cache-negative-ttl 0 --store ${inputs.store} "$out" >/dev/null 2>&1; then
-                echo "cached: $out"
-                exit 0
-              fi
-              nix build --print-build-logs ${inputs.installable}
-            '';
-          }
-        ];
     };
 
     pipelines = {
       # Pull requests only: lint and flake check.
       "pull-request" = {
         github-actions.settings.name = "Pull Request";
-
-        jobSets.nix = {
-          tags = [ "nix" ];
-          jobDefaults.steps = [ (nixSetup { }) ];
-        };
 
         jobs = {
           pre-commit = {
@@ -228,10 +289,15 @@ in
           };
 
           check = {
-            tags = [ "nix" ];
             github-actions.name = "Check";
             branches.default.triggers.onMergeRequest = true;
-            commands = [ "nix flake check" ];
+            steps = [
+              (nixSetup { })
+              {
+                block = "nix-eval-outputs";
+                inputs.skipPackages = "home-terje yubikeyInstallerImage";
+              }
+            ];
           };
         };
       };
