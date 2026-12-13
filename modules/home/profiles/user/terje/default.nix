@@ -31,6 +31,7 @@ in
         ai.enable = mkDefault true;
         shell.enable = mkDefault true;
         editor.emacs.enable = mkDefault true;
+        programs.process-compose.enable = mkDefault true;
       };
     };
 
