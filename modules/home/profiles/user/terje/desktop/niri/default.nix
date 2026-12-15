@@ -7,6 +7,20 @@
 
 let
   cfg = config.profiles.user.terje.desktop.niri;
+
+  zoomFloatRule = title: extra: {
+    window-rule._children = [
+      {
+        match._props = {
+          app-id = "[Zz]oom";
+          inherit title;
+        };
+      }
+      { open-floating = true; }
+      { open-focused = false; }
+    ]
+    ++ extra;
+  };
 in
 {
   options.profiles.user.terje.desktop.niri = {
@@ -283,7 +297,7 @@ in
               }
               {
                 window-rule._children = [
-                  { match._props.app-id = "Zoom"; }
+                  { match._props.app-id = "[Zz]oom"; }
                   {
                     _children = [
                       { exclude._props.title = "^Zoom Workplace"; }
@@ -291,10 +305,50 @@ in
                     ];
                   }
                   { open-floating = true; }
+                  {
+                    "default-floating-position"._props = {
+                      x = 560;
+                      y = 240;
+                      "relative-to" = "top-left";
+                    };
+                  }
                   { border.off = [ ]; }
                   { focus-ring.off = [ ]; }
                 ];
               }
+              (zoomFloatRule "^zoom$" [
+                { min-width = 1; }
+                { max-width = 1; }
+                { min-height = 1; }
+                { max-height = 1; }
+              ])
+              (zoomFloatRule "^as_toolbar$" [
+                {
+                  "default-floating-position"._props = {
+                    x = 526;
+                    y = 2;
+                    "relative-to" = "top-left";
+                  };
+                }
+              ])
+              (zoomFloatRule "^zoom_linux_float_video_window$" [
+                {
+                  "default-floating-position"._props = {
+                    x = 20;
+                    y = 2;
+                    "relative-to" = "top-right";
+                  };
+                }
+              ])
+              (zoomFloatRule "^Zoom Workplace$" [
+                {
+                  "default-floating-position"._props = {
+                    x = 690;
+                    y = 90;
+                    "relative-to" = "top-left";
+                  };
+                }
+              ])
             ];
 
             input = {
