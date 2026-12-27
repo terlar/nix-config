@@ -340,15 +340,23 @@ in
                   };
                 }
               ])
-              (zoomFloatRule "^Zoom Workplace$" [
-                {
-                  "default-floating-position"._props = {
-                    x = 690;
-                    y = 90;
-                    "relative-to" = "top-left";
-                  };
-                }
-              ])
+              {
+                window-rule._children = [
+                  {
+                    match._props = {
+                      app-id = "[Zz]oom";
+                      title = "^Zoom Workplace$";
+                    };
+                  }
+                  {
+                    "default-floating-position"._props = {
+                      x = 690;
+                      y = 90;
+                      "relative-to" = "top-left";
+                    };
+                  }
+                ];
+              }
             ];
 
             input = {
