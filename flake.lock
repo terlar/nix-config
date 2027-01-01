@@ -25,11 +25,11 @@
         "fromElisp": "fromElisp"
       },
       "locked": {
-        "lastModified": 1782098990,
-        "narHash": "sha256-cdzwG8NRXtwlG25Tjfvscx9nKllZbNbEHvK/q7Sdmak=",
+        "lastModified": 1795489522,
+        "narHash": "sha256-1zvQzIGScYgLClvnNbJiLoI5jeG35e5+732Ksrjc4sc=",
         "owner": "emacs-twist",
         "repo": "elisp-helpers",
-        "rev": "6ed8c5617af3d62a456ad1407c2e22feefd48b1b",
+        "rev": "93edc3421eae8d2da0a0eda740b2d0250fab959a",
         "type": "github"
       },
       "original": {
@@ -52,11 +52,11 @@
         "twist": "twist"
       },
       "locked": {
-        "lastModified": 1795446530,
-        "narHash": "sha256-EwoOVV6M95egoqxBkJQkvje/ATwyjMwWMRS6icQXWgw=",
+        "lastModified": 1798832939,
+        "narHash": "sha256-fG6ks532i7sGFVjWdhrKbDiijr887R2EHgGFckBVNJI=",
         "owner": "terlar",
         "repo": "emacs-config",
-        "rev": "9c293cc6b8ce8be13068e1765c9d698a2e071291",
+        "rev": "6bd516f2ce0d73ba588fa851dfc5ac890908dd92",
         "type": "github"
       },
       "original": {
@@ -77,11 +77,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795385993,
-        "narHash": "sha256-bI9Ix7czN2vs+5xkQ50cIn0l0aKbh1zBSOXS5PgZm0I=",
+        "lastModified": 1795973570,
+        "narHash": "sha256-ZtAEYU7FvmLqgo9MVKX5rh5I24gU4lzq2y4GNyuQEYE=",
         "owner": "nix-community",
         "repo": "emacs-overlay",
-        "rev": "d7794fa5037bc502c6cc42f5f7e3f9a330d43480",
+        "rev": "5e865238c0cea07664f89d573ac5ee0ca9a1a898",
         "type": "github"
       },
       "original": {
@@ -147,11 +147,11 @@
     "melpa": {
       "flake": false,
       "locked": {
-        "lastModified": 1795394309,
-        "narHash": "sha256-Hm1/z5Ya6pBc8cy1sghsbLz1oIGDeQEL5Q02etD7C98=",
+        "lastModified": 1796007241,
+        "narHash": "sha256-nynS3kfIWhbRvzYz8dOkDJzg+Mf77qpxFbkp2Eo9KYE=",
         "owner": "melpa",
         "repo": "melpa",
-        "rev": "ad3972c57d010eeceb98b4e0ef3b2f3fc2d8a17b",
+        "rev": "c27991f24bb53623817778c3ca6112053ddab874",
         "type": "github"
       },
       "original": {
@@ -259,11 +259,11 @@
         "elisp-helpers": "elisp-helpers"
       },
       "locked": {
-        "lastModified": 1794842309,
-        "narHash": "sha256-iDWD+NkI7OhOKMrSDQ+SGS8ilBiSbJzm8u0nZHafxDE=",
+        "lastModified": 1795748925,
+        "narHash": "sha256-0ljbtu0c/jisbb+oVmVfLRvX5sOGdnsjKBiCiJR/1/g=",
         "owner": "emacs-twist",
         "repo": "twist.nix",
-        "rev": "1f46ff3cb5711d546ba6d6faf31989987441d782",
+        "rev": "0086667db377da82a48db70b57ccfc7319eb52ff",
         "type": "github"
       },
       "original": {
